@@ -1,0 +1,79 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    name: Analyze, Test & Build APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout skypilot-ai-mobile
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Ensure Android Gradle wrapper & launcher icons exist
+        run: |
+          if [ ! -f android/gradlew ] || [ ! -d android/app/src/main/res/mipmap-mdpi ]; then
+            TMP_DIR=$(mktemp -d)
+            flutter create --platforms=android --org ai.skypilot --project-name skypilot_ai_mobile "$TMP_DIR/scaffold"
+            [ -f android/gradlew ] || cp "$TMP_DIR/scaffold/android/gradlew" android/
+            [ -f android/gradlew.bat ] || cp "$TMP_DIR/scaffold/android/gradlew.bat" android/
+            [ -d android/gradle ] || cp -r "$TMP_DIR/scaffold/android/gradle" android/
+            mkdir -p android/app/src/main/res
+            for d in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi drawable drawable-v21; do
+              if [ -d "$TMP_DIR/scaffold/android/app/src/main/res/$d" ] && [ ! -d "android/app/src/main/res/$d" ]; then
+                cp -r "$TMP_DIR/scaffold/android/app/src/main/res/$d" android/app/src/main/res/
+              fi
+            done
+            chmod +x android/gradlew
+            rm -rf "$TMP_DIR"
+          fi
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Run Flutter static analyzer
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Run unit & widget tests
+        run: flutter test
+
+      - name: Build Android Release APK
+        run: flutter build apk --release
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: skypilot-ai-mobile-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
+
+      - name: Publish APK to GitHub Releases (latest)
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0-apk
+          name: SKYPILOT AI Mobile v1.0.0 (Android APK)
+          body: |
+            Automated Android APK build of **SKYPILOT AI Mobile**.
+            Download `app-release.apk` below, tap it on your Android phone, and install.
+          files: build/app/outputs/flutter-apk/app-release.apk
+          make_latest: "true"
