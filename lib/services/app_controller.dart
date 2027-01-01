@@ -10,9 +10,11 @@ import '../models/chat_message.dart';
 import '../models/conversation.dart';
 import '../models/desktop_pairing.dart';
 import '../models/task_record.dart';
+import 'android_device_service.dart';
 import 'desktop_bridge_service.dart';
 import 'llm_service.dart';
 import 'local_db_service.dart';
+import 'mobile_action_router.dart';
 import 'notification_service.dart';
 import 'voice_service.dart';
 
@@ -21,6 +23,7 @@ import 'voice_service.dart';
 class AppController extends ChangeNotifier {
   final SecureVault vault = SecureVault();
   final LocalDbService db = LocalDbService();
+  final AndroidDeviceService device = AndroidDeviceService();
   final DesktopBridgeService desktop = DesktopBridgeService();
   final VoiceService voice = VoiceService();
   final NotificationService notifications = NotificationService();
@@ -38,6 +41,8 @@ class AppController extends ChangeNotifier {
   String customBaseUrl = '';
   bool voiceRepliesEnabled = true;
   bool requireConfirmations = true;
+  bool phoneControlEnabled = true;
+  bool accessibilityEnabled = false;
   bool providerConfigured = false;
   String orbState = 'IDLE'; // IDLE | LISTENING | THINKING | ACTING | SPEAKING | STOPPED
   bool isBusy = false;
@@ -62,6 +67,7 @@ class AppController extends ChangeNotifier {
     customBaseUrl = prefs.getString('custom_url') ?? '';
     voiceRepliesEnabled = prefs.getBool('voice_replies') ?? true;
     requireConfirmations = prefs.getBool('require_confirmations') ?? true;
+    phoneControlEnabled = prefs.getBool('phone_control_enabled') ?? true;
 
     final savedHost = prefs.getString('desktop_host') ?? AppConstants.defaultDesktopHost;
     final savedPort = prefs.getInt('desktop_port') ?? AppConstants.defaultDesktopPort;
@@ -95,8 +101,28 @@ class AppController extends ChangeNotifier {
       }
     } catch (_) {}
 
+    try {
+      accessibilityEnabled = await device.isAccessibilityEnabled();
+    } catch (_) {
+      accessibilityEnabled = false;
+    }
+
     _desktopSub = desktop.events.listen(_onDesktopEvent);
     initialized = true;
+    notifyListeners();
+  }
+
+  Future<void> refreshAccessibilityStatus() async {
+    try {
+      accessibilityEnabled = await device.isAccessibilityEnabled();
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<void> setPhoneControlEnabled(bool enabled) async {
+    phoneControlEnabled = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('phone_control_enabled', enabled);
     notifyListeners();
   }
 
@@ -262,15 +288,38 @@ class AppController extends ChangeNotifier {
           .where((m) => m.role == 'user' || m.role == 'assistant')
           .take(messages.length)
           .toList();
-      final trimmed = history.length > 12 ? history.sublist(history.length - 12) : history;
-      replyText = await llm.chat(
-        provider: provider,
-        model: model,
-        preferredLanguage: language,
-        ollamaBaseUrl: ollamaBaseUrl,
-        customBaseUrl: customBaseUrl,
-        messages: trimmed.map((m) => {'role': m.role, 'content': m.content}).toList(),
-      );
+      final trimmed = history.length > 10 ? history.sublist(history.length - 10) : history;
+
+      MobileRouteDecision? decision;
+      if (phoneControlEnabled && device.isSupported) {
+        decision = MobileActionRouter.tryFastPath(clean, preferredLanguage: language);
+        decision ??= await MobileActionRouter.routeWithLlm(
+          llm: llm,
+          provider: provider,
+          model: model,
+          userText: clean,
+          history: trimmed.map((m) => {'role': m.role, 'content': m.content}).toList(),
+          preferredLanguage: language,
+          ollamaBaseUrl: ollamaBaseUrl,
+          customBaseUrl: customBaseUrl,
+        );
+      }
+
+      if (decision != null && decision.mode == 'device_action') {
+        replyText = await MobileActionRouter.executeDeviceAction(device, decision);
+        replyBadge = 'device';
+      } else if (decision != null && decision.reply.isNotEmpty) {
+        replyText = decision.reply;
+      } else {
+        replyText = await llm.chat(
+          provider: provider,
+          model: model,
+          preferredLanguage: language,
+          ollamaBaseUrl: ollamaBaseUrl,
+          customBaseUrl: customBaseUrl,
+          messages: trimmed.map((m) => {'role': m.role, 'content': m.content}).toList(),
+        );
+      }
     } catch (e) {
       replyText = e.toString();
       replyBadge = 'error';

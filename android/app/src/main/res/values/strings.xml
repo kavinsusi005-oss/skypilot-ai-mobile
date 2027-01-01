@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SKYPILOT AI</string>
+    <string name="accessibility_service_label">SKYPILOT AI Device Control</string>
+    <string name="accessibility_service_description">Optional permission that lets SKYPILOT AI read visible button labels, tap controls, scroll, press Back/Home, and type text in apps only when you ask. Never reads password fields or bypasses security screens.</string>
+</resources>

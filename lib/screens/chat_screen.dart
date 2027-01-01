@@ -173,6 +173,9 @@ class _ChatScreenState extends State<ChatScreen> {
                             alignment: WrapAlignment.center,
                             children: [
                               ActionChip(label: const Text('Hi'), onPressed: () => _send('Hi')),
+                              ActionChip(label: const Text('Open WhatsApp'), onPressed: () => _send('open whatsapp')),
+                              ActionChip(label: const Text('Battery'), onPressed: () => _send('battery')),
+                              ActionChip(label: const Text('Flashlight On'), onPressed: () => _send('flashlight on')),
                               ActionChip(
                                 label: const Text('தமிழ்'),
                                 onPressed: () => _send('வணக்கம்! நீங்கள் யார்?'),

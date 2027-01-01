@@ -101,8 +101,59 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
   }
 
+  Future<void> _showInstalledApps() async {
+    final ctrl = context.read<AppController>();
+    final apps = await ctrl.device.listInstalledApps();
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: SkyColors.surface,
+      isScrollControlled: true,
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.65,
+        builder: (_, sc) => Column(
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(14),
+              child: Text(
+                'INSTALLED APPS',
+                style: TextStyle(color: SkyColors.cyan, fontWeight: FontWeight.w800, letterSpacing: 1.1),
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: apps.isEmpty
+                  ? const Center(child: Text('No launchable apps detected.'))
+                  : ListView.builder(
+                      controller: sc,
+                      itemCount: apps.length,
+                      itemBuilder: (_, i) {
+                        final app = apps[i];
+                        return ListTile(
+                          leading: const Icon(Icons.apps_rounded, color: SkyColors.cyan),
+                          title: Text(app['label'] ?? ''),
+                          subtitle: Text(app['package'] ?? '', style: const TextStyle(fontSize: 11, color: SkyColors.textDim)),
+                          trailing: TextButton(
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              ctrl.device.openApp(app['package'] ?? app['label'] ?? '');
+                            },
+                            child: const Text('Open'),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final ctrl = context.watch<AppController>();
     final models = AppConstants.defaultModels[_provider] ?? ['default'];
     if (!models.contains(_model)) _model = models.first;
     final keyUrl = AppConstants.providerKeyUrls[_provider];
@@ -260,6 +311,82 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ),
+          if (ctrl.device.isSupported) ...[
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'PHONE APP CONTROL & PERMISSIONS (ANDROID)',
+                      style: TextStyle(color: SkyColors.cyan, fontWeight: FontWeight.w800, fontSize: 11),
+                    ),
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Allow phone app & device commands'),
+                      subtitle: const Text(
+                        'Open installed apps, set alarms/timers, flashlight, volume, maps & drafts.',
+                        style: TextStyle(fontSize: 11, color: SkyColors.textMuted),
+                      ),
+                      value: ctrl.phoneControlEnabled,
+                      onChanged: (v) => ctrl.setPhoneControlEnabled(v),
+                    ),
+                    const Divider(height: 16),
+                    Row(
+                      children: [
+                        Icon(
+                          ctrl.accessibilityEnabled ? Icons.verified_user_rounded : Icons.security_rounded,
+                          color: ctrl.accessibilityEnabled ? SkyColors.green : SkyColors.amber,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                ctrl.accessibilityEnabled
+                                    ? 'Accessibility Agent: ENABLED'
+                                    : 'Accessibility Agent: OFF (Optional)',
+                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                              ),
+                              const Text(
+                                'Lets SKYPILOT tap, scroll, press Back/Home, read labels & type across apps. Never reads passwords.',
+                                style: TextStyle(fontSize: 11, color: SkyColors.textMuted),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            icon: const Icon(Icons.accessibility_new_rounded, size: 18),
+                            label: Text(ctrl.accessibilityEnabled ? 'Manage Permission' : 'Enable Accessibility'),
+                            onPressed: () async {
+                              await ctrl.device.openAccessibilitySettings();
+                              await Future<void>.delayed(const Duration(seconds: 1));
+                              await ctrl.refreshAccessibilityStatus();
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton(
+                          onPressed: _showInstalledApps,
+                          child: const Text('Apps'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
