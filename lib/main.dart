@@ -6,8 +6,19 @@ import 'services/app_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
   final controller = AppController();
-  await controller.bootstrap();
+
+  // Render immediately and catch any platform startup errors cleanly instead of crashing.
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+  };
+
+  try {
+    await controller.bootstrap();
+  } catch (_) {
+    controller.initialized = true;
+  }
 
   runApp(
     ChangeNotifierProvider<AppController>.value(

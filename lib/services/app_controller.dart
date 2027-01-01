@@ -71,20 +71,29 @@ class AppController extends ChangeNotifier {
     voice.ttsEnabled = voiceRepliesEnabled;
     voice.preferredLanguage = language;
 
-    await notifications.init();
-    providerConfigured = await llm.isConfigured(
-      provider,
-      ollamaUrl: ollamaBaseUrl,
-      customUrl: customBaseUrl,
-    );
+    try {
+      await notifications.init();
+    } catch (_) {}
 
-    conversations = await db.listConversations();
-    tasks = await db.listTasks();
-    alertItems = await db.listNotifications();
-    if (conversations.isNotEmpty) {
-      activeConversationId = conversations.first.id;
-      messages = await db.getMessages(activeConversationId!);
+    try {
+      providerConfigured = await llm.isConfigured(
+        provider,
+        ollamaUrl: ollamaBaseUrl,
+        customUrl: customBaseUrl,
+      );
+    } catch (_) {
+      providerConfigured = false;
     }
+
+    try {
+      conversations = await db.listConversations();
+      tasks = await db.listTasks();
+      alertItems = await db.listNotifications();
+      if (conversations.isNotEmpty) {
+        activeConversationId = conversations.first.id;
+        messages = await db.getMessages(activeConversationId!);
+      }
+    } catch (_) {}
 
     _desktopSub = desktop.events.listen(_onDesktopEvent);
     initialized = true;

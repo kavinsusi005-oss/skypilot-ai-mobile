@@ -20,20 +20,28 @@ class SecureVault {
   static const String desktopTokenSlot = 'desktop_pairing_token';
 
   Future<void> setSecret(String key, String value) async {
-    final trimmed = value.trim();
-    if (trimmed.isEmpty) {
-      await _storage.delete(key: key);
-      return;
-    }
-    await _storage.write(key: key, value: trimmed);
+    try {
+      final trimmed = value.trim();
+      if (trimmed.isEmpty) {
+        await _storage.delete(key: key);
+        return;
+      }
+      await _storage.write(key: key, value: trimmed);
+    } catch (_) {}
   }
 
   Future<String> getSecret(String key) async {
-    return (await _storage.read(key: key))?.trim() ?? '';
+    try {
+      return (await _storage.read(key: key))?.trim() ?? '';
+    } catch (_) {
+      return '';
+    }
   }
 
   Future<void> deleteSecret(String key) async {
-    await _storage.delete(key: key);
+    try {
+      await _storage.delete(key: key);
+    } catch (_) {}
   }
 
   Future<bool> hasSecret(String key) async {

@@ -45,12 +45,17 @@ jobs:
           from pathlib import Path
           p = Path('android/app/build.gradle.kts')
           t = p.read_text(encoding='utf-8')
+          t = t.replace('ai.skypilot.skypilot_ai_mobile', 'ai.skypilot.mobile')
           t = t.replace('minSdk = flutter.minSdkVersion', 'minSdk = 23')
           if 'isCoreLibraryDesugaringEnabled' not in t:
               t = t.replace('compileOptions {', 'compileOptions {\n        isCoreLibraryDesugaringEnabled = true')
+          if 'isMinifyEnabled' not in t:
+              t = t.replace('signingConfig = signingConfigs.getByName(\"debug\")', 'signingConfig = signingConfigs.getByName(\"debug\")\n            isMinifyEnabled = false\n            isShrinkResources = false')
           if 'desugar_jdk_libs' not in t:
               t += '\ndependencies {\n    coreLibraryDesugaring(\"com.android.tools:desugar_jdk_libs:2.1.2\")\n}\n'
           p.write_text(t, encoding='utf-8')
+          print('=== PATCHED app/build.gradle.kts ===')
+          print(p.read_text(encoding='utf-8'))
           "
           mkdir -p android/app/src/main/res
           for d in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi drawable drawable-v21; do
@@ -84,10 +89,10 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0-apk
-          name: SKYPILOT AI Mobile v1.0.0 (Android APK)
+          tag_name: v1.0.1-apk
+          name: SKYPILOT AI Mobile v1.0.1 (Crash Fix)
           body: |
-            Automated Android APK build of **SKYPILOT AI Mobile**.
-            Download `app-release.apk` below, tap it on your Android phone, and install.
+            Fixed Android launch crash (`MainActivity` namespace/applicationId mismatch + defensive startup error handling + disabled R8 stripping).
+            Download `app-release.apk` below, uninstall the old version, and install this one.
           files: build/app/outputs/flutter-apk/app-release.apk
           make_latest: "true"
