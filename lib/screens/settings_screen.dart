@@ -81,12 +81,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _test() async {
+    final ctrl = context.read<AppController>();
     await _save();
+    if (!mounted) return;
     setState(() {
       _testing = true;
       _testStatus = 'Testing AI connection…';
     });
-    final ctrl = context.read<AppController>();
     final res = await ctrl.llm.testConnection(
       provider: _provider,
       model: _model,

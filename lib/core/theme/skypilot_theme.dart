@@ -78,7 +78,7 @@ class SkyPilotTheme {
           letterSpacing: 0.9,
         ),
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: SkyColors.card,
         elevation: 0,
         shape: RoundedRectangleBorder(
