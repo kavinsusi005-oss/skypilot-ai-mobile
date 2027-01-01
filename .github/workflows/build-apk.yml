@@ -89,14 +89,10 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.2-apk
-          name: SKYPILOT AI Mobile v1.0.2 (Phone App Control + Accessibility Agent)
+          tag_name: v1.0.3-apk
+          name: SKYPILOT AI Mobile v1.0.3 (Direct Wi-Fi Desktop Pairing)
           body: |
-            Added **Level 1 + Level 2 Android Phone Control**:
-            - Launch ANY installed app (`open whatsapp`, `open instagram`, `open youtube`, `open camera`, etc.)
-            - Set alarms/timers, flashlight on/off, volume, battery status, Maps navigation, Wi-Fi/Bluetooth settings, WhatsApp/SMS/email/dialer drafts
-            - Opt-in **Android Accessibility Service** (`Settings → Phone App Control → Enable Accessibility`) to tap buttons, scroll, press Back/Home, take screenshots, read screen labels, and type into focused non-password fields
-            - Smart fast intent router for instant commands & multilingual replies
-            - Installed Apps browser in Settings
+            Enabled direct same-Wi-Fi HTTP/WS desktop pairing (default host `10.179.37.249:8765`), while keeping all cloud AI provider calls strictly HTTPS.
+            Includes all v1.0.2 Level 1 + Level 2 Android phone app control & Accessibility Agent features.
           files: build/app/outputs/flutter-apk/app-release.apk
           make_latest: "true"

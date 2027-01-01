@@ -14,7 +14,7 @@ class AppConstants {
   );
   static const String defaultDesktopHost = String.fromEnvironment(
     'DESKTOP_DEFAULT_HOST',
-    defaultValue: '192.168.1.100',
+    defaultValue: '10.179.37.249',
   );
   static const int defaultDesktopPort = 8765;
 
